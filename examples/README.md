@@ -43,7 +43,7 @@ Run the commands from the root of the repository:
 go run ./examples/trigger http://localhost:3000/workflows/simpleWorkflow
 go run ./examples/logs -run <run-id>
 
-# Start a run that waits for an event, then notify it
+# Start a run that waits for an event. After a few seconds it reaches the wait, then notify it
 go run ./examples/trigger http://localhost:3000/workflows/waitForEvent \
   '{"eventId":"my-event","expectedEventData":{"userId":"testUser"}}'
 go run ./examples/notify my-event
