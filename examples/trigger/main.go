@@ -1,39 +1,59 @@
+// Command trigger starts a new workflow run and prints its run ID.
+//
+//	go run ./examples/trigger <workflow-url> [json-payload]
 package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log"
+	"net/http"
+	"os"
+
 	"github.com/upstash/workflow-go"
 )
 
 func main() {
-	client, err := workflow.NewClient("<QSTASH_TOKEN>")
-	if err != nil {
-		fmt.Printf("failed to create client: %v\n", err)
-		return
+	log.SetFlags(0)
+	if len(os.Args) < 2 || len(os.Args) > 3 {
+		log.Fatal("usage: trigger <workflow-url> [json-payload]")
+	}
+	payload := `{"userId":12345,"action":"purchase","items":["item1","item2"]}`
+	if len(os.Args) == 3 {
+		payload = os.Args[2]
+	}
+	if err := run(os.Args[1], []byte(payload)); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run(url string, payload []byte) error {
+	if !json.Valid(payload) {
+		return errors.New("the payload is not valid JSON")
 	}
 
-	requestPayload, err := json.Marshal(map[string]interface{}{
-		"user_id":    12345,
-		"action":     "purchase",
-		"items":      []string{"item1", "item2", "item3"},
-		"total_cost": 99.99,
-		"timestamp":  "2025-04-16T18:05:24+03:00",
-	})
+	// Reads QSTASH_TOKEN, and optionally QSTASH_URL, from the environment.
+	client, err := workflow.NewClientWithEnv()
 	if err != nil {
-		return
+		return fmt.Errorf("failed to create client, is QSTASH_TOKEN set? %w", err)
 	}
-	runID, err := client.Trigger(workflow.TriggerOptions{
-		Url:            "https://your-workflow-endpoint.com/api/process",
-		Body:           requestPayload,
-		Retries:        workflow.Retry(2),
+
+	runId, err := client.Trigger(workflow.TriggerOptions{
+		Url:    url,
+		Body:   payload,
+		Header: http.Header{"Content-Type": []string{"application/json"}},
+		// Retry each failing step at most twice.
+		Retries: workflow.Retry(2),
+		// Start at most 10 steps per second, and run at most 5 at the same time,
+		// across all the runs that share this key.
 		FlowControlKey: "my-flow-control-key",
-		Rate:           100,
-		Parallelism:    100,
+		Rate:           10,
+		Parallelism:    5,
 	})
 	if err != nil {
-		fmt.Printf("failed to trigger workflow run: %v\n", err)
-		return
+		return fmt.Errorf("failed to trigger workflow run: %w", err)
 	}
-	fmt.Println(runID)
+	fmt.Println(runId)
+	return nil
 }

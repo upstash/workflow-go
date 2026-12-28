@@ -104,3 +104,6 @@ test_workflow/.vercel
 test_workflow/*.tsbuildinfo
 test_workflow/next-env.d.ts
 test_workflow/package-lock.json
+
+# examples
+examples/.env

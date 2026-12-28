@@ -19,6 +19,7 @@ Note that this SDK only offers client-side workflow functions for managing workf
 - [**Reference Documentation**](https://upstash.com/docs/workflow/overall/getstarted)
 - [**Quickstart**](https://upstash.com/docs/workflow/quickstarts)
 - [**API Reference**](https://pkg.go.dev/github.com/upstash/workflow-go)
+- [**Examples**](./examples)
 
 
 ## Installation
@@ -93,7 +94,7 @@ Start a new workflow run with provided options.
 
 ```go
 runID, err := client.Trigger(workflow.TriggerOptions{
-    Url: "https://your-workflow-endpoint.com/api/process"
+    Url: "https://your-workflow-endpoint.com/api/process",
     Body: []byte("request payload"),
 })
 if err != nil {
